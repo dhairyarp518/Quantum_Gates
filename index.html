@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quantum Gates Simulator</title>
+<style>
+*{box-sizing:border-box}
+body{
+	margin:0;
+	background:#f4f7fc;
+	color:#182235;
+	font-family:Arial,
+	sans-serif
+}
+header{
+	background:white;
+	padding:22px 5%;
+	border-bottom:1px solid #ddd;
+	text-align:center;
+}
+main{
+	max-width:1250px;
+	margin:25px auto;
+	padding:0 16px
+}
+.panel{
+	background:white;
+	padding:20px;
+	border:1px solid #dce3ee;
+	border-radius:13px;
+	margin-bottom:18px
+}
+h1{margin:0}
+h2{
+	font-size:19px;
+	margin-top:0
+}
+p,.hint{
+	color:#667085;
+	font-size:13px
+}
+.gates{
+	display:flex;
+	flex-wrap:wrap;
+	gap:9px;
+	margin:15px 0
+}
+.gate,button{
+	cursor:pointer;
+	border:0;
+	border-radius:8px;
+	padding:11px 15px;
+	font-weight:bold
+}
+.gate{
+	background:#edf3ff;
+	color:#2853a0;
+	border:1px solid #cbd8ef
+}
+.gate:hover{
+	background:#dce8ff
+}
+button.primary{
+	background:#3568d4;
+	color:white
+}
+button.secondary{
+	background:#edf1f7;
+	color:#344054
+}
+button.danger{
+	background:#fff0f0;
+	color:#a33131
+}
+input,select{
+	padding:9px;
+	border:1px solid #ccd5e2;
+	border-radius:7px
+}
+.layout{
+	display:grid;
+	grid-template-columns:1.2fr .8fr;
+	gap:16px
+}
+.wirebox{
+	border:1px solid #dce3ee;
+	border-radius:10px;
+	padding:20px;
+	margin:12px 0;
+	overflow-x:auto
+}
+.wire{
+	display:flex;
+	align-items:center;
+	gap:10px;
+	min-width:400px;
+	margin:25px 0;
+	position:relative
+}
+.wire:before{
+	content:"";
+	position:absolute;
+	left:0;
+	right:0;
+	height:3px;
+	background:#8491a6;
+	z-index:0
+}
+.wirelabel{
+	width:35px;
+	font-weight:bold;
+	z-index:1;
+	background:white
+}
+.chip{
+	z-index:1;
+	min-width:48px;
+	height:43px;
+	background:#eaf0ff;
+	color:#244b98;
+	border:2px solid #7695d2
+}
+.chip:hover{
+	background:#fff0f0;
+	border-color:#d55
+}
+.empty{
+	text-align:center;
+	color:#888;
+	padding:25px
+}
+pre{
+	background:#111b2d;
+	color:#dce8ff;
+	padding:15px;
+	border-radius:9px;
+	overflow:auto;
+	min-height:180px;
+	white-space:pre-wrap
+}
+.results{
+	display:none
+}
+.resultgrid{
+	display:grid;
+	grid-template-columns:1fr 1fr;
+	gap:16px
+}
+.probgrid{
+	display:grid;
+	grid-template-columns:1fr 1fr;
+	gap:10px
+}
+.prob{
+	background:#f8faff;
+	border:1px solid #dce3ee;
+	padding:12px;
+	border-radius:9px
+}
+.prob strong{
+	font-size:22px;
+	display:block;
+	margin:7px 0
+}
+.bar{
+	height:9px;
+	background:#e5eaf2;
+	border-radius:20px;
+	overflow:hidden;
+	margin:8px 0
+}
+.fill{
+	height:100%;
+	background:#4b7fe0
+}
+canvas{
+	width:100%;
+	height:280px;
+	border:1px solid #ddd;
+	border-radius:9px
+}
+#sphere{
+	height:380px;
+	cursor:grab;
+	touch-action:none;
+	background:#fbfcff
+}
+#sphere:active{
+	cursor:grabbing
+}
+.state{
+	line-height:1.9;
+	font-size:14px;
+	overflow-wrap:anywhere
+}
+.settings{
+	display:flex;
+	flex-wrap:wrap;
+	gap:15px;
+	align-items:center;
+	background:#f8faff;	
+	padding:13px;
+	border-radius:9px;
+	margin:15px 0
+}
+.settings label{
+	font-size:13px;
+	font-weight:bold
+}
+.settings input{
+	width:75px
+}
+.quantum-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	background: #3568d4;
+	color: white;
+	width: 42px;
+	height: 42px;
+	border-radius: 10px;
+	font-size: 25px;
+	margin: 0 10px;
+	vertical-align: middle;
+}
+@media(max-width:750px){.layout,.resultgrid{grid-template-columns:1fr}#sphere{height:300px}}
+</style>
+</head>
+<body>
+<header>
+	<h1>
+    		<span class="quantum-icon">⚛</span>
+    		Quantum Gates Simulator
+    		<span class="quantum-icon">⚛</span>
+	</h1>
+	<p>Build and execute quantum circuits using quantum gates.</p>
+	<p>MADE BY <b>KHUSHI SHAH, DHAIRYA PAREKH, SHWETA SHIVANEKAR.</b></p>
+</header>
+
+<main>
+	<section class="panel">
+		<h2>1. Build Your Circuit</h2>
+	<p>Click a gate to add it to your circuit. No gates are added automatically.</p>
+	<div class="settings">
+		<label>Quantum register: qreg q[
+			<input id="qcount" type="number" min="1" max="6" value="2">
+		]</label>
+		<label>Classical register: creg c[
+			<input id="ccount" type="number" min="1" max="6" value="2">
+		]</label>
+		<button class="secondary" id="applyRegisters">Apply Registers</button>
+	</div>
+	<p class="hint">The simulator supports 2–6 qubits. Two-qubit gates use q0 and q1. Single-qubit gates can target any available qubit.</p>
+	<h3>Single-Qubit Gates</h3>
+		<div class="gates">
+			<button class="gate" data-g="H">H</button>
+			<button class="gate" data-g="X">X</button>
+			<button class="gate" data-g="Z">Z</button>
+		</div>
+		<div class="settings">
+			<label>Target qubit for single-qubit gates:</label>
+			<select id="target">
+				<option value="0">q0</option>
+				<option value="1">q1</option>
+			</select>
+		</div>
+		<div class="layout">
+			<div>
+				<h2>Circuit Workspace</h2>
+				<div class="wirebox">
+					<div id="empty" class="empty">Your circuit is empty. Select gates above to begin.</div>
+					<div id="wires"></div>
+				</div>
+				<button class="primary" id="execute">Execute Circuit</button>
+				<button class="secondary" id="undo">Undo</button>
+				<button class="danger" id="clear">Clear</button>
+				<p>Initial state: all qubits are |0⟩. This is the simulation's starting state, not a gate in your circuit.</p>
+			</div>
+			<div>
+				<h2>Generated OpenQASM 2.0 Code</h2>
+				<pre id="code">OPENQASM 2.0;
+				include "qelib1.inc";
+
+				qreg q[2];
+				creg c[2];
+	
+				// Add gates to build your circuit.</pre>
+			</div>
+		</div>
+	</section>
+	<section class="results" id="results">
+		<div class="resultgrid">
+			<div class="panel">
+				<h2>2. Measurement Probabilities</h2>
+				<p>Theoretical probability and measured frequency for every outcome.</p>
+				<div class="probgrid" id="probabilities"></div>
+				<br>
+				<label>Measurement shots:</label>
+				<select id="shots">
+					<option value="512">512</option>
+					<option value="1024" selected>1024</option>
+					<option value="2048">2048</option>
+				</select>
+				<button class="primary" id="remeasure">Measure Again</button>
+				<p>Theoretical probabilities remain constant for the same circuit. Measured counts may vary.</p>
+			</div>
+			<div class="panel">
+				<h2>Probability Graph</h2>
+				<canvas id="graph" width="650" height="330"></canvas>
+			</div>
+		</div>
+		<div class="panel">
+			<h2>3. Interactive 3D Bloch Sphere</h2>
+			<p>Click and drag the sphere to rotate it. The viewing rotation does not change your quantum state.</p>
+			<canvas id="sphere" width="700" height="440"></canvas>
+			<div class="state" id="state"></div>
+			<button class="secondary" id="resetRotation">Reset View</button>
+		</div>
+	</section>
+</main>
+<script>
+	const circuit=[];
+	let state=null, probabilities=null;
+	let qCount=2,cCount=2;
+	let rotationX=-0.45,rotationY=0.55;
+	let dragging=false,lastX=0,lastY=0;
+	const $=id=>document.getElementById(id);
+	const C=(r,i=0)=>({r,i});
+	const add=(a,b)=>C(a.r+b.r,a.i+b.i);
+	const sub=(a,b)=>C(a.r-b.r,a.i-b.i);
+	const mul=(a,b)=>C(a.r*b.r-a.i*b.i,a.r*b.i+a.i*b.r);
+	const mag=a=>a.r*a.r+a.i*a.i;
+	const expI=x=>C(Math.cos(x),Math.sin(x));
+	const clone=s=>s.map(a=>C(a.r,a.i));
+	function bit(index,q){
+    		return (index>>q)&1;
+		}
+	function setBit(index,q,value){
+    		const mask=1<<q;
+    		return value ? (index|mask) : (index&~mask);
+		}
+	function applySingle(s,gate,target){
+		const M={
+			 H: [[C(1/Math.sqrt(2)), C(1/Math.sqrt(2))],
+        			[C(1/Math.sqrt(2)), C(-1/Math.sqrt(2))]],
+			X: [[C(0), C(1)],
+        			[C(1), C(0)]],
+    			Z: [[C(1), C(0)],
+        			[C(0), C(-1)]]
+ 		}[gate];
+ 		let out=clone(s);
+	 	for(let i=0;i<s.length;i++){
+			if(bit(i,target)!==0)continue;
+			let j=setBit(i,target,1);
+			out[i]=add(mul(M[0][0],s[i]),mul(M[0][1],s[j]));
+			out[j]=add(mul(M[1][0],s[i]),mul(M[1][1],s[j]));
+ 		}
+ 		return out;
+	}
+	function addGate(g){
+    circuit.push({
+        g: g,
+        target: +$("target").value
+    });
+
+    render();
+}
+
+document.querySelectorAll(".gate").forEach(b=>{
+    b.addEventListener("click",()=>{
+        addGate(b.dataset.g);
+    });
+});
+	function render(){
+		$("empty").style.display=circuit.length?"none":"block";
+		$("wires").innerHTML="";
+ 		for(let q=0;q<qCount;q++){
+  			const row=document.createElement("div");
+  			row.className="wire";
+  			const label=document.createElement("span");
+  			label.className="wirelabel";
+  			label.textContent="q"+q;
+  			row.appendChild(label);
+  			circuit.forEach((op,i)=>{
+   				if(op.target!==q)return;
+				const chip=document.createElement("button");
+   				chip.className="chip";
+   				chip.textContent=op.g;
+   				chip.title="Click to remove gate";
+   				chip.onclick=()=>{circuit.splice(i,1);render();};
+   				row.appendChild(chip);
+  			});
+  			$("wires").appendChild(row);
+ 		}
+ 		$("wires").style.display=circuit.length?"block":"none";
+ 		let code=`OPENQASM 2.0;
+		include "qelib1.inc";
+	
+		qreg q[${qCount}];
+		creg c[${cCount}];
+	
+		`;
+	 	circuit.forEach(op=>{
+	  		const g=op.g;
+	  		code+=`${g.toLowerCase()} q[${op.target}];\n`;
+ 		});
+ 		if(circuit.length){
+  			code+="\n";
+  			for(let q=0;q<Math.min(qCount,cCount);q++)
+  			code+=`measure q[${q}] -> c[${q}];\n`;
+ 		}
+ 		$("code").textContent=code;
+ 		$("target").innerHTML="";
+ 		for(let q=0;q<qCount;q++){
+ 	 	let opt=document.createElement("option");
+ 	 	opt.value=q;opt.textContent="q"+q;
+ 	 	$("target").appendChild(opt);
+ 	}
+ 	$("undo").disabled=!circuit.length;
+}
+
+$("applyRegisters").onclick=()=>{
+ let nq=+$("qcount").value,nc=+$("ccount").value;
+ if(!Number.isInteger(nq)||nq<1||nq>6||!Number.isInteger(nc)||nc<1||nc>6){
+  alert("Choose qreg and creg from 1 to 6.");return;
+ }
+ qCount=nq;cCount=nc;
+ circuit.forEach(op=>{if(op.target>=qCount)op.target=0;});
+ $("results").style.display="none";
+ render();
+};
+
+function calculate(){
+ let s=Array.from({length:2**qCount},(_,i)=>C(i===0?1:0));
+ circuit.forEach(op=>{
+    s=applySingle(s,op.g,op.target);
+});
+ return s;
+}
+function fmt(a){
+ return `${a.r.toFixed(4)} ${a.i<0?"-":"+"} ${Math.abs(a.i).toFixed(4)}i`;
+}
+
+function measure(){
+ let shots=+$("shots").value;
+ let counts=Array(probabilities.length).fill(0);
+ for(let i=0;i<shots;i++){
+  let r=Math.random(),sum=0;
+  for(let j=0;j<probabilities.length;j++){
+   sum+=probabilities[j];
+   if(r<sum){counts[j]++;break;}
+  }
+ }
+ $("probabilities").innerHTML="";
+ probabilities.forEach((p,i)=>{
+  let label=i.toString(2).padStart(qCount,"0");
+  let box=document.createElement("div");
+  box.className="prob";
+  let pct=p*100,measured=counts[i]/shots*100;
+  box.innerHTML=`<b>|${label}⟩</b>
+  <strong>${pct.toFixed(2)}%</strong>
+  <div class="bar"><div class="fill" style="width:${pct}%"></div></div>
+  <small>Measured: ${counts[i]} / ${shots} (${measured.toFixed(2)}%)</small>`;
+  $("probabilities").appendChild(box);
+ });
+ drawGraph(counts,shots);
+}
+
+function drawGraph(counts,shots){
+ let c=$("graph"),x=c.getContext("2d");
+ x.clearRect(0,0,c.width,c.height);
+ const n=probabilities.length;
+ const left=42,right=15,base=270,top=48;
+ const chartW=c.width-left-right,chartH=200;
+ x.font="11px Arial";
+ x.fillStyle="#8eb0f4";x.fillRect(40,15,12,12);
+ x.fillStyle="#333";x.fillText("Theoretical",58,26);
+ x.fillStyle="#269c76";x.fillRect(160,15,12,12);
+ x.fillStyle="#333";x.fillText("Measured",178,26);
+ let group=chartW/n,barW=Math.min(25,group*.28);
+ for(let i=0;i<n;i++){
+  let p=probabilities[i]*100,m=counts[i]/shots*100;
+  let center=left+group*(i+.5);
+  x.fillStyle="#8eb0f4";
+  x.fillRect(center-barW-2,base-p*chartH/100,barW,p*chartH/100);
+  x.fillStyle="#269c76";
+  x.fillRect(center+2,base-m*chartH/100,barW,m*chartH/100);
+  x.fillStyle="#24324a";
+  x.textAlign="center";
+  x.fillText("|"+i.toString(2).padStart(qCount,"0")+"⟩",center,base+19);
+  x.textAlign="left";
+ }
+ x.textAlign="left";
+ x.fillStyle="#667085";
+ x.fillText("0%",8,base);
+ x.fillText("100%",5,top+5);
+}
+
+function reducedBloch(){
+ // Reduced single-qubit state for q0, including entanglement.
+ let rho00=C(0),rho11=C(0),rho01=C(0);
+ for(let i=0;i<state.length;i++){
+  if(bit(i,0)===0)rho00=add(rho00,C(mag(state[i])));
+  else rho11=add(rho11,C(mag(state[i])));
+ }
+ for(let i=0;i<state.length;i++){
+  if(bit(i,0)!==0)continue;
+  let j=setBit(i,0,1);
+  rho01=add(rho01,mul(state[i],C(state[j].r,-state[j].i)));
+ }
+ return {
+  x:2*rho01.r,
+  y:-2*rho01.i,
+  z:rho00.r-rho11.r
+ };
+}
+
+function rotate(v){
+ let cy=Math.cos(rotationY),sy=Math.sin(rotationY);
+ let cx=Math.cos(rotationX),sx=Math.sin(rotationX);
+ let x=cy*v.x+sy*v.z;
+ let z=-sy*v.x+cy*v.z;
+ let y=cx*v.y-sx*z;
+ z=sx*v.y+cx*z;
+ return {x,y,z};
+}
+function drawSphere(){
+ let c=$("sphere"),ctx=c.getContext("2d");
+ let w=c.width,h=c.height,cx=w/2,cy=h/2,r=150;
+ ctx.clearRect(0,0,w,h);
+ const project=v=>{
+  let p=rotate(v);
+  return {x:cx+r*p.x,y:cy-r*p.y,z:p.z};
+ };
+ ctx.lineWidth=1;
+ ctx.strokeStyle="#c7d1df";
+ // Latitude lines
+ for(let lat=-60;lat<=60;lat+=30){
+  ctx.beginPath();
+  for(let d=0;d<=360;d+=4){
+   let a=d*Math.PI/180,b=lat*Math.PI/180;
+   let p=project({x:Math.cos(b)*Math.cos(a),y:Math.cos(b)*Math.sin(a),z:Math.sin(b)});
+   if(d===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);
+  }
+  ctx.stroke();
+ }
+ // Longitude lines
+ for(let lon=0;lon<180;lon+=30){
+  ctx.beginPath();
+  for(let d=-90;d<=90;d+=3){
+   let a=lon*Math.PI/180,b=d*Math.PI/180;
+   let p=project({x:Math.cos(b)*Math.cos(a),y:Math.cos(b)*Math.sin(a),z:Math.sin(b)});
+   if(d===-90)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);
+  }
+  ctx.stroke();
+ }
+ ctx.strokeStyle="#8491a6";ctx.lineWidth=2;
+ ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.stroke();
+ let axes=[
+  [{x:1,y:0,z:0},"X"],[{x:-1,y:0,z:0},"-X"],
+  [{x:0,y:1,z:0},"Y"],[{x:0,y:-1,z:0},"-Y"],
+  [{x:0,y:0,z:1},"|0⟩"],[{x:0,y:0,z:-1},"|1⟩"]
+ ];
+ ctx.font="15px Arial";ctx.fillStyle="#344054";
+ axes.forEach(([v,label])=>{
+  let p=project(v);ctx.fillText(label,p.x+5,p.y-5);
+ });
+ let v=rotate(reducedBloch());
+ let px=cx+r*v.x,py=cy-r*v.y;
+ ctx.strokeStyle="#3568d4";ctx.lineWidth=5;
+ ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(px,py);ctx.stroke();
+ ctx.fillStyle="#d14d4d";ctx.beginPath();ctx.arc(px,py,9,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#667085";ctx.font="13px Arial";
+ ctx.fillText("Drag to rotate • Bloch vector of q0",15,25);
+}
+
+const sphere=$("sphere");
+sphere.addEventListener("pointerdown",e=>{
+ dragging=true;lastX=e.clientX;lastY=e.clientY;
+ sphere.setPointerCapture(e.pointerId);
+});
+sphere.addEventListener("pointermove",e=>{
+ if(!dragging)return;
+ let dx=e.clientX-lastX,dy=e.clientY-lastY;
+ lastX=e.clientX;lastY=e.clientY;
+ rotationY+=dx*.009;
+ rotationX+=dy*.009;
+ rotationX=Math.max(-Math.PI,Math.min(Math.PI,rotationX));
+ if(state)drawSphere();
+});
+sphere.addEventListener("pointerup",()=>dragging=false);
+sphere.addEventListener("pointercancel",()=>dragging=false);
+$("resetRotation").onclick=()=>{
+ rotationX=-.45;rotationY=.55;
+ if(state)drawSphere();
+};
+
+function showState(){
+ let text="<b>Final quantum state:</b><br>";
+ text+=state.map((a,i)=>
+  `(${fmt(a)})|${i.toString(2).padStart(qCount,"0")}⟩`
+ ).join(" + ");
+ let norm=state.reduce((v,a)=>v+mag(a),0);
+ text+=`<br><br><b>Normalization:</b> ${norm.toFixed(5)}`;
+ text+="<br><b>Qubits:</b> "+qCount;
+ text+="<br><b>Classical bits:</b> "+cCount;
+ $("state").innerHTML=text;
+}
+
+$("execute").onclick=()=>{
+ if(!circuit.length){alert("Please add gates before executing.");return;}
+ state=calculate();
+ probabilities=state.map(mag);
+ $("results").style.display="block";
+ measure();showState();drawSphere();
+};
+$("remeasure").onclick=measure;
+$("undo").onclick=()=>{circuit.pop();render();};
+$("clear").onclick=()=>{
+ circuit.length=0;render();
+ $("results").style.display="none";
+ state=null;probabilities=null;
+};
+render();
+</script>
+</body>
+</html>
